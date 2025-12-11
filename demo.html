@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator Framework Demo</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // Mock calculator framework components for demo
+        const CalculatorShell = ({ slug, className = '' }) => {
+            const calculators = {
+                'simple-interest': {
+                    metadata: {
+                        title: 'Simple Interest Calculator',
+                        description: 'Calculate simple interest earned on principal amount over time.',
+                        tags: ['finance', 'interest']
+                    },
+                    compute: (inputs) => {
+                        const { principal = 1000, rate = 5, time = 1 } = inputs;
+                        const interest = principal * (rate / 100) * time;
+                        return {
+                            value: interest,
+                            formatted: `$${interest.toFixed(2)}`
+                        };
+                    }
+                },
+                'bmi': {
+                    metadata: {
+                        title: 'BMI Calculator',
+                        description: 'Calculate Body Mass Index (BMI) and determine weight category.',
+                        tags: ['health', 'weight']
+                    },
+                    compute: (inputs) => {
+                        const { height = 170, weight = 70 } = inputs;
+                        const heightInMeters = height / 100;
+                        const bmi = weight / (heightInMeters * heightInMeters);
+                        let category = 'Normal weight';
+                        if (bmi < 18.5) category = 'Underweight';
+                        else if (bmi >= 30) category = 'Obese';
+                        else if (bmi >= 25) category = 'Overweight';
+                        
+                        return {
+                            value: bmi,
+                            formatted: `BMI: ${bmi.toFixed(1)} (${category})`
+                        };
+                    }
+                }
+            };
+
+            const calculator = calculators[slug];
+            const [formData, setFormData] = useState({ principal: 1000, rate: 5, time: 1 });
+            const [result, setResult] = useState(null);
+
+            if (!calculator) {
+                return <div className="bg-red-50 border border-red-200 p-6 rounded-lg">Calculator "{slug}" not found.</div>;
+            }
+
+            const handleInputChange = (field, value) => {
+                setFormData(prev => ({ ...prev, [field]: parseFloat(value) || value }));
+            };
+
+            const calculate = () => {
+                try {
+                    const calcResult = calculator.compute(formData);
+                    setResult(calcResult);
+                } catch (error) {
+                    console.error('Calculation error:', error);
+                }
+            };
+
+            const renderSimpleInterestForm = () => (
+                <div className="space-y-6">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Principal Amount *
+                        </label>
+                        <div className="relative">
+                            <input
+                                type="number"
+                                value={formData.principal}
+                                onChange={(e) => handleInputChange('principal', e.target.value)}
+                                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                placeholder="1000"
+                                min="0"
+                                step="0.01"
+                            />
+                            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                <span className="text-gray-500 text-sm">$</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Annual Interest Rate *
+                        </label>
+                        <div className="relative">
+                            <input
+                                type="number"
+                                value={formData.rate}
+                                onChange={(e) => handleInputChange('rate', e.target.value)}
+                                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                placeholder="5"
+                                min="0"
+                                max="100"
+                                step="0.1"
+                            />
+                            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                <span className="text-gray-500 text-sm">%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Time Period *
+                        </label>
+                        <div className="relative">
+                            <input
+                                type="number"
+                                value={formData.time}
+                                onChange={(e) => handleInputChange('time', e.target.value)}
+                                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                placeholder="1"
+                                min="0"
+                                step="0.1"
+                            />
+                            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                <span className="text-gray-500 text-sm">years</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const renderBMIForm = () => (
+                <div className="space-y-6">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Height *
+                        </label>
+                        <div className="relative">
+                            <input
+                                type="number"
+                                value={formData.height}
+                                onChange={(e) => handleInputChange('height', e.target.value)}
+                                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                placeholder="170"
+                                min="50"
+                                max="300"
+                                step="0.1"
+                            />
+                            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                <span className="text-gray-500 text-sm">cm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Weight *
+                        </label>
+                        <div className="relative">
+                            <input
+                                type="number"
+                                value={formData.weight}
+                                onChange={(e) => handleInputChange('weight', e.target.value)}
+                                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                placeholder="70"
+                                min="10"
+                                max="500"
+                                step="0.1"
+                            />
+                            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                <span className="text-gray-500 text-sm">kg</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className={`max-w-6xl mx-auto p-6 bg-white rounded-lg shadow-lg ${className}`}>
+                    <div className="mb-8">
+                        <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                            {calculator.metadata.title}
+                        </h1>
+                        <p className="text-lg text-gray-600">
+                            {calculator.metadata.description}
+                        </p>
+                        <div className="flex flex-wrap gap-2 mt-4">
+                            {calculator.metadata.tags.map(tag => (
+                                <span 
+                                    key={tag}
+                                    className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                                >
+                                    {tag}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="grid gap-6 lg:grid-cols-2">
+                        <div className="space-y-6">
+                            <div className="bg-gray-50 p-6 rounded-lg">
+                                <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                                    Input Parameters
+                                </h2>
+                                <form onSubmit={(e) => { e.preventDefault(); calculate(); }}>
+                                    {slug === 'simple-interest' ? renderSimpleInterestForm() : renderBMIForm()}
+                                    
+                                    <div className="flex justify-end mt-6">
+                                        <button
+                                            type="submit"
+                                            className="px-6 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                                        >
+                                            Calculate
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div className="space-y-6">
+                            {result && (
+                                <div className="bg-green-50 p-6 rounded-lg border border-green-200">
+                                    <div className="text-center">
+                                        <h3 className="text-lg font-semibold text-gray-900 mb-2">Result</h3>
+                                        <div className="text-3xl font-bold text-green-800">
+                                            {result.formatted}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            <div className="bg-blue-50 p-6 rounded-lg border border-blue-200">
+                                <h3 className="text-lg font-semibold text-blue-900 mb-4">How it works</h3>
+                                <div className="text-sm text-blue-800">
+                                    {slug === 'simple-interest' ? (
+                                        <div>
+                                            <p><strong>Simple Interest Formula:</strong></p>
+                                            <p className="font-mono mt-2">Interest = Principal × Rate × Time</p>
+                                            <p className="mt-2">
+                                                This calculator computes the interest earned on an investment 
+                                                or loan using the simple interest formula where interest is 
+                                                calculated only on the principal amount.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <p><strong>BMI Formula:</strong></p>
+                                            <p className="font-mono mt-2">BMI = Weight (kg) / Height² (m)</p>
+                                            <p className="mt-2">
+                                                Body Mass Index (BMI) is a measure of body fat based on 
+                                                height and weight. It applies to adult men and women.
+                                            </p>
+                                            <div className="mt-2">
+                                                <p><strong>BMI Categories:</strong></p>
+                                                <ul className="list-disc list-inside mt-1">
+                                                    <li>Underweight: BMI < 18.5</li>
+                                                    <li>Normal weight: 18.5 ≤ BMI < 25</li>
+                                                    <li>Overweight: 25 ≤ BMI < 30</li>
+                                                    <li>Obese: BMI ≥ 30</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeCalculator, setActiveCalculator] = useState('simple-interest');
+
+            return (
+                <div className="min-h-screen bg-gray-100 py-8">
+                    <div className="max-w-4xl mx-auto px-4 mb-8">
+                        <h1 className="text-4xl font-bold text-center text-gray-900 mb-8">
+                            Calculator Framework Demo
+                        </h1>
+                        
+                        <div className="bg-white p-4 rounded-lg shadow-sm">
+                            <h2 className="text-lg font-semibold text-gray-900 mb-4">Select Calculator:</h2>
+                            <div className="flex flex-wrap gap-2">
+                                <button
+                                    onClick={() => setActiveCalculator('simple-interest')}
+                                    className={`px-4 py-2 rounded-md font-medium transition-colors ${
+                                        activeCalculator === 'simple-interest'
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                    }`}
+                                >
+                                    Simple Interest
+                                </button>
+                                <button
+                                    onClick={() => setActiveCalculator('bmi')}
+                                    className={`px-4 py-2 rounded-md font-medium transition-colors ${
+                                        activeCalculator === 'bmi'
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                    }`}
+                                >
+                                    BMI Calculator
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <CalculatorShell slug={activeCalculator} />
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
